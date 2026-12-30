@@ -41,7 +41,7 @@ const SAINTS = new Set([
 ]);
 
 // Enregistre un tirage : saint, destinataire et modèle d'appareil.
-// L'intention n'arrive ici que si la personne a coché la case pour la confier.
+// La page prévient, sous le champ, que l'intention sera lue par un intercesseur.
 // L'adresse IP n'est jamais stockée.
 export default async (req) => {
   let d;
