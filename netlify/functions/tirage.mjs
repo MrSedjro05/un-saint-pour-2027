@@ -41,14 +41,16 @@ const SAINTS = new Set([
 ]);
 
 // Enregistre un tirage : saint, destinataire et modèle d'appareil.
-// L'intention de prière et l'adresse IP ne sont jamais stockées.
+// L'intention n'arrive ici que si la personne a coché la case pour la confier.
+// L'adresse IP n'est jamais stockée.
 export default async (req) => {
   let d;
   try { d = await req.json(); } catch { return new Response("Requête invalide", { status: 400 }); }
   const appareil = String(d?.appareil ?? "").replace(/[^\p{L}\p{N} ._()+\/-]/gu, "").trim().slice(0, 80) || "Appareil inconnu";
   if (!SAINTS.has(d?.saint) || !["soi", "proche"].includes(d?.pour)) return new Response("Requête invalide", { status: 400 });
+  const intention = d.pour === "soi" && typeof d.intention === "string" ? d.intention.replace(/\0/g, "").trim().slice(0, 240) || null : null;
   try {
-    await getDatabase().sql`INSERT INTO tirages (saint, pour, appareil) VALUES (${d.saint}, ${d.pour}, ${appareil})`;
+    await getDatabase().sql`INSERT INTO tirages (saint, pour, appareil, intention) VALUES (${d.saint}, ${d.pour}, ${appareil}, ${intention})`;
     return new Response(null, { status: 204 });
   } catch (e) {
     console.error("Tirage non enregistré :", e);

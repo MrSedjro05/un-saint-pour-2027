@@ -12,28 +12,28 @@ input,button{font:500 16px Montserrat,Arial,sans-serif;min-height:48px;border-ra
 button{cursor:pointer;font-weight:700}.or{background:var(--gold);border-color:var(--gold);color:#1b1503}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #entree{max-width:380px;display:grid;gap:12px}label{color:var(--soft)}label input{display:block;width:100%;margin-top:6px}
 #msg{color:#ffb3a7;min-height:24px}
-#chiffres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}#chiffres b{display:block;font-size:clamp(28px,8vw,44px);line-height:1.1;color:var(--gold)}#chiffres span{color:var(--soft);font-size:14px}
+#chiffres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#chiffres b{display:block;font-size:clamp(28px,8vw,44px);line-height:1.1;color:var(--gold)}#chiffres span{color:var(--soft);font-size:14px}
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;margin:8px 0}.top i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--gold)}
 .outils{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0 8px}.outils input{flex:1 1 220px}
-.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;padding:12px 0;border-top:1px solid var(--line)}.li b{overflow-wrap:anywhere}.li span{color:var(--soft);font-size:14px}.li span:nth-child(even){text-align:right}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;padding:12px 0;border-top:1px solid var(--line)}.li b{overflow-wrap:anywhere}.li span{color:var(--soft);font-size:14px}.li span:nth-child(even){text-align:right}.li p{grid-column:1/-1;margin:8px 0 0;padding:12px 14px;background:var(--ink);color:#14204c;border-radius:4px 4px 12px 12px;overflow-wrap:anywhere;white-space:pre-line}#seul{display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink);cursor:pointer}#seul input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--gold)}
 </style></head><body><main>
 <h1>Tirages « Un saint pour 2027 »</h1>
 <form id="entree"><label for="code">Code d'accès<input id="code" type="password" autocomplete="current-password" required></label><button class="or">Entrer</button></form>
 <p id="msg" role="status"></p>
 <section id="tableau" hidden>
-<div id="chiffres"><div><b id="tous"></b><span>tirages en tout</span></div><div><b id="jour"></b><span>aujourd'hui</span></div><div><b id="proches"></b><span>pour un proche</span></div></div>
+<div id="chiffres"><div><b id="tous"></b><span>tirages en tout</span></div><div><b id="jour"></b><span>aujourd'hui</span></div><div><b id="proches"></b><span>pour un proche</span></div><div><b id="intentions"></b><span>intentions confiées</span></div></div>
 <h2>Saints les plus reçus</h2><div id="top"></div>
 <div class="outils"><input id="filtre" type="search" placeholder="Chercher un saint ou un appareil" aria-label="Chercher un saint ou un appareil"><button id="maj">Actualiser</button><button id="csv">Télécharger (CSV)</button><button id="sortir">Quitter</button></div>
-<p id="compte"></p><div id="liste"></div><button id="plus" hidden>Voir les plus anciens</button>
+<label id="seul"><input type="checkbox" id="avec">Voir seulement les intentions confiées</label><p id="compte"></p><div id="liste"></div><button id="plus" hidden>Voir les plus anciens</button>
 </section></main>
 <script>{
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
 let code='',L=[];const quand=d=>new Date(d).toLocaleString('fr-FR',{timeZone:'Africa/Porto-Novo',dateStyle:'medium',timeStyle:'short'});
 const pour=l=>l.pour==='proche'?'Pour un proche':'Pour soi';
 function liste(){
- const f=$('filtre').value.trim().toLowerCase(),v=L.filter(l=>(l.saint+' '+l.appareil).toLowerCase().includes(f));
- $('compte').textContent=v.length?v.length+(v.length>1?' tirages affichés':' tirage affiché'):f?'Aucun tirage ne correspond.':'Aucun tirage pour le moment. Ils apparaîtront ici dès le premier.';
- $('liste').replaceChildren(...v.map(l=>{const d=el('div','','li');d.append(el('b',l.saint),el('span',quand(l.cree_le)),el('span',l.appareil),el('span',pour(l)));return d}))}
+ const f=$('filtre').value.trim().toLowerCase(),v=L.filter(l=>(!$('avec').checked||l.intention)&&(l.saint+' '+l.appareil+' '+(l.intention||'')).toLowerCase().includes(f));
+ $('compte').textContent=v.length?v.length+(v.length>1?' tirages affichés':' tirage affiché'):f||$('avec').checked?'Aucun tirage ne correspond.':'Aucun tirage pour le moment. Ils apparaîtront ici dès le premier.';
+ $('liste').replaceChildren(...v.map(l=>{const d=el('div','','li');d.append(el('b',l.saint),el('span',quand(l.cree_le)),el('span',l.appareil),el('span',pour(l)));if(l.intention)d.append(el('p',l.intention));return d}))}
 async function charge(avant){
  $('msg').textContent='Chargement…';
  try{const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,avant})});
@@ -41,15 +41,15 @@ async function charge(avant){
  if(!r.ok){$('msg').textContent=d.erreur||(r.status===429?'Trop d’essais. Attendez une minute.':'Erreur, réessayez.');if(r.status===401)quitte();return}
  $('msg').textContent='';try{sessionStorage.setItem('code',code)}catch(e){}
  L=avant?L.concat(d.lignes):d.lignes;$('entree').hidden=true;$('tableau').hidden=false;$('plus').hidden=d.lignes.length<500;
- for(const k of ['tous','jour','proches'])$(k).textContent=d.total[k];
+ for(const k of ['tous','jour','proches','intentions'])$(k).textContent=d.total[k];
  $('top').replaceChildren(...d.saints.map(s=>{const x=el('div','','top'),b=el('i','');b.style.width=s.n/d.saints[0].n*100+'%';x.append(el('span',s.saint),el('b',s.n),b);return x}));liste()
  }catch(e){$('msg').textContent='Connexion impossible. Vérifiez votre réseau.'}}
 function quitte(){code='';L=[];try{sessionStorage.removeItem('code')}catch(e){}$('code').value='';$('tableau').hidden=true;$('entree').hidden=false}
 $('entree').addEventListener('submit',e=>{e.preventDefault();code=$('code').value.trim();charge()});
-$('filtre').addEventListener('input',liste);$('maj').addEventListener('click',()=>charge());$('sortir').addEventListener('click',quitte);
+$('filtre').addEventListener('input',liste);$('avec').addEventListener('change',liste);$('maj').addEventListener('click',()=>charge());$('sortir').addEventListener('click',quitte);
 $('plus').addEventListener('click',()=>charge(L.at(-1).id));
 $('csv').addEventListener('click',()=>{const q=t=>'"'+String(t).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
- const t='\ufeff'+[['Date','Saint','Pour','Appareil'],...L.map(l=>[quand(l.cree_le),l.saint,pour(l),l.appareil])].map(r=>r.map(q).join(';')).join('\r\n');
+ const t='\ufeff'+[['Date','Saint','Pour','Appareil','Intention'],...L.map(l=>[quand(l.cree_le),l.saint,pour(l),l.appareil,l.intention||''])].map(r=>r.map(q).join(';')).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='tirages-2027.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
 try{code=sessionStorage.getItem('code')||''}catch(e){}if(code)charge();
 }</script></body></html>

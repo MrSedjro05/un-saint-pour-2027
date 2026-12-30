@@ -15,8 +15,8 @@ export default async (req) => {
   const avant = Number.isSafeInteger(d.avant) && d.avant > 0 ? d.avant : Number.MAX_SAFE_INTEGER;
   try {
     const db = getDatabase();
-    const lignes = await db.sql`SELECT id::int AS id, cree_le, saint, pour, appareil FROM tirages WHERE id < ${avant} ORDER BY id DESC LIMIT 500`;
-    const [total] = await db.sql`SELECT count(*)::int AS tous, (count(*) FILTER (WHERE pour = 'proche'))::int AS proches,
+    const lignes = await db.sql`SELECT id::int AS id, cree_le, saint, pour, appareil, intention FROM tirages WHERE id < ${avant} ORDER BY id DESC LIMIT 500`;
+    const [total] = await db.sql`SELECT count(*)::int AS tous, (count(*) FILTER (WHERE pour = 'proche'))::int AS proches, count(intention)::int AS intentions,
       (count(*) FILTER (WHERE (cree_le AT TIME ZONE 'Africa/Porto-Novo')::date = (now() AT TIME ZONE 'Africa/Porto-Novo')::date))::int AS jour FROM tirages`;
     const saints = await db.sql`SELECT saint, count(*)::int AS n FROM tirages GROUP BY saint ORDER BY n DESC, saint LIMIT 5`;
     return json({ lignes, total, saints });

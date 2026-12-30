@@ -38,6 +38,7 @@ label{color:var(--soft)}
 textarea{width:100%;font:16px/1.5 Montserrat,sans-serif;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:14px;padding:12px 14px;resize:vertical;display:block;margin-top:6px}
 textarea::placeholder{color:#8f9dcf}
 small{font-size:14px;color:var(--soft)}
+#confier{display:flex;gap:12px;align-items:flex-start;text-align:left;font-size:15px;line-height:1.45;color:var(--ink);cursor:pointer;padding:6px 0}#confie{flex:none;width:24px;height:24px;margin:0;accent-color:var(--gold)}
 #souffle{min-height:110px;padding-top:22px;text-align:center;font:500 clamp(20px,5.6vw,27px)/1.35 Montserrat,Arial,sans-serif;text-wrap:balance}
 #souffle span{display:block;animation:in 1.2s both}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
@@ -62,8 +63,9 @@ small{font-size:14px;color:var(--soft)}
 
 <form id="prier">
 <label for="intention">Que voulez-vous confier à Dieu cette année ? (facultatif)<textarea id="intention" rows="2" maxlength="240" placeholder="Ma famille, un projet, une guérison…"></textarea></label>
+<label id="confier" for="confie" hidden><input type="checkbox" id="confie"><span>Je confie mon intention à l’intercesseur de ce site. Il la lira et priera pour moi, sans rien divulguer.</span></label>
 <button class="or" id="allumer">Allumer la bougie</button>
-<small>Votre intention reste sur votre appareil. Nous enregistrons seulement le saint reçu, la date et le modèle de l’appareil.</small>
+<small>Sans votre accord, votre intention reste sur votre appareil. Nous enregistrons le saint reçu, la date et le modèle de l’appareil.</small>
 </form>
 <div id="souffle" aria-live="polite" hidden></div>
 
@@ -177,7 +179,9 @@ eteint();
 const CLE='saint-2027';let sauve={};try{sauve=JSON.parse(localStorage.getItem(CLE))||{}}catch(e){}
 const garder=()=>{try{localStorage.setItem(CLE,JSON.stringify(sauve))}catch(e){}};
 $('intention').value=sauve.intention||'';
-$('intention').addEventListener('input',e=>{sauve.intention=e.target.value;garder()});
+$('intention').addEventListener('input',e=>{sauve.intention=e.target.value;garder();caseVisible()});
+function caseVisible(){const v=!!$('intention').value.trim();$('confier').hidden=!v;if(!v)$('confie').checked=false}
+caseVisible();
 const trouve=n=>S.find(s=>s[0]===n);
 let courant,ami=false,occupe=false;
 const jour=s=>new Date(2027,s[2]-1,s[1]).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(' 1 ',' 1er ');
@@ -210,7 +214,8 @@ async function appareil(){
  const a=u.match(/Android [^;)]+; ([^;)]+?)(?: Build|[;)])/);if(a&&!/^(K|Mobile|Tablet)$/.test(a[1]))return a[1]+' (Android)';
  return /Android/.test(u)?'Téléphone Android':/Windows/.test(u)?'Ordinateur Windows':/Macintosh/.test(u)?'Ordinateur Mac':/Linux|CrOS/.test(u)?'Ordinateur Linux':'Appareil inconnu'}
 // Un échec d'enregistrement ne gêne jamais la prière
-async function enregistre(saint,pour){try{await fetch('/api/tirage',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({saint,pour,appareil:await appareil()})})}catch(e){}}
+async function enregistre(saint,pour,intention){let ok=false;try{ok=(await fetch('/api/tirage',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({saint,pour,intention,appareil:await appareil()})})).ok}catch(e){}
+ if(intention)$('etat').textContent=ok?'Votre intention a été confiée. L’intercesseur priera pour vous.':'Votre intention n’a pas pu être transmise, mais elle reste confiée à Dieu.'}
 const attends=ms=>new Promise(r=>setTimeout(r,ms));
 async function tirage(){
  if(occupe)return;occupe=true;
@@ -221,7 +226,7 @@ async function tirage(){
  const libres=S.filter(s=>s!==courant&&!(ami&&s[0]===sauve.saint)),s=libres[Math.floor(Math.random()*libres.length)];
  z.textContent='';await visage(s);allume(PAL[s[4]]);page.classList.add('show');await attends(2700);
  if(!ami){sauve.saint=s[0];garder()}
- occupe=false;montre(s,true);enregistre(s[0],ami?'proche':'soi');
+ occupe=false;montre(s,true);enregistre(s[0],ami?'proche':'soi',!ami&&$('confie').checked?(sauve.intention||'').trim():undefined);
 }
 $('prier').addEventListener('submit',e=>{e.preventDefault();ami=false;tirage()});
 $('proche').addEventListener('click',()=>{ami=true;tirage()});
