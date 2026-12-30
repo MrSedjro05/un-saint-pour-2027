@@ -200,7 +200,8 @@ function montre(s,focus){
 function visage(s){const p=typeof IMG==='object'&&IMG[s[0]];$('sym').innerHTML=p?'':SYM[s[3]];
  $('port').innerHTML=p?`<circle cx="150" cy="158" r="84" fill="#050c28"/><image href="${p[1]}" x="70" y="78" width="160" height="160" clip-path="url(#rond)"/><circle cx="150" cy="158" r="81" fill="none" stroke="#f0c65a" stroke-width="4"/>`:'';
  $('vitrail').setAttribute('aria-label',(p?'Portrait de ':'Emblème de ')+s[0]+' au centre d’un vitrail illuminé');
- $('credit').hidden=!p;$('credit').textContent=p?'Image : '+p[0]+'. Domaine public, Wikimedia Commons.':'';
+ $('credit').hidden=!p;$('credit').textContent=p?'Image : '+p[0]+(p[2]?', '+p[2]+', recadrée. ':'. Domaine public, Wikimedia Commons.'):'';
+ if(p&&p[3]){const a=document.createElement('a');a.href='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(p[3].replace(/ /g,'_'));a.target='_blank';a.rel='noopener';a.textContent='Source et licence';a.style.color='inherit';$('credit').append(a)}
  if(!p)return Promise.resolve();const i=new Image();i.src=p[1];return i.decode().catch(()=>{})}
 // Modèle de l'appareil, tel que le navigateur accepte de le donner
 async function appareil(){
@@ -244,6 +245,7 @@ $('image').addEventListener('click',async()=>{
  let y=984;c.fillStyle='#f0c65a';c.font='700 64px Montserrat,sans-serif';for(const l of lignes(c,s[0],960)){c.fillText(l,540,y);y+=70}
  c.fillStyle='#f6f1e1';c.font='700 32px Montserrat,sans-serif';c.fillText($('fete').textContent,540,y-6);y+=62;
  c.font='400 36px Montserrat,sans-serif';for(const l of lignes(c,s[6],900)){c.fillText(l,540,y);y+=50}
+ const p=typeof IMG==='object'&&IMG[s[0]];if(p&&p[2]){c.fillStyle='#c3cdee';c.font='400 20px Montserrat,sans-serif';c.fillText('Image : '+p[0]+', '+p[2]+', Wikimedia Commons (recadrée)',540,1412)}
  const url=k.toDataURL('image/png');let ok=false;
  if(!dl){const a=document.createElement('a');a.href=url;a.download='mon-saint-2027.png';a.click()}
  if(dl)try{const b=await new Promise(r=>k.toBlob(r,'image/png'));await dl.save({filename:'mon-saint-2027.png',data:b});ok=true}catch(e){}
