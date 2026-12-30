@@ -63,7 +63,7 @@ small{font-size:14px;color:var(--soft)}
 <form id="prier">
 <label for="intention">Que voulez-vous confier à Dieu cette année ? (facultatif)<textarea id="intention" rows="2" maxlength="240" placeholder="Ma famille, un projet, une guérison…"></textarea></label>
 <button class="or" id="allumer">Allumer la bougie</button>
-<small>Votre intention reste sur votre appareil.</small>
+<small>Votre intention reste sur votre appareil. Nous enregistrons seulement le saint reçu, la date et le modèle de l’appareil.</small>
 </form>
 <div id="souffle" aria-live="polite" hidden></div>
 
@@ -201,6 +201,16 @@ function visage(s){const p=typeof IMG==='object'&&IMG[s[0]];$('sym').innerHTML=p
  $('vitrail').setAttribute('aria-label',(p?'Portrait de ':'Emblème de ')+s[0]+' au centre d’un vitrail illuminé');
  $('credit').hidden=!p;$('credit').textContent=p?'Image : '+p[0]+'. Domaine public, Wikimedia Commons.':'';
  if(!p)return Promise.resolve();const i=new Image();i.src=p[1];return i.decode().catch(()=>{})}
+// Modèle de l'appareil, tel que le navigateur accepte de le donner
+async function appareil(){
+ const u=navigator.userAgent,d=navigator.userAgentData;
+ try{const h=await d?.getHighEntropyValues(['model']);if(h?.model)return h.model+' ('+(d.platform||'Android')+')'}catch(e){}
+ if(/iPhone/.test(u))return 'iPhone';
+ if(/iPad/.test(u)||/Macintosh/.test(u)&&navigator.maxTouchPoints>1)return 'iPad';
+ const a=u.match(/Android [^;)]+; ([^;)]+?)(?: Build|[;)])/);if(a&&!/^(K|Mobile|Tablet)$/.test(a[1]))return a[1]+' (Android)';
+ return /Android/.test(u)?'Téléphone Android':/Windows/.test(u)?'Ordinateur Windows':/Macintosh/.test(u)?'Ordinateur Mac':/Linux|CrOS/.test(u)?'Ordinateur Linux':'Appareil inconnu'}
+// Un échec d'enregistrement ne gêne jamais la prière
+async function enregistre(saint,pour){try{await fetch('/api/tirage',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({saint,pour,appareil:await appareil()})})}catch(e){}}
 const attends=ms=>new Promise(r=>setTimeout(r,ms));
 async function tirage(){
  if(occupe)return;occupe=true;
@@ -211,7 +221,7 @@ async function tirage(){
  const libres=S.filter(s=>s!==courant&&!(ami&&s[0]===sauve.saint)),s=libres[Math.floor(Math.random()*libres.length)];
  z.textContent='';await visage(s);allume(PAL[s[4]]);page.classList.add('show');await attends(2700);
  if(!ami){sauve.saint=s[0];garder()}
- occupe=false;montre(s,true);
+ occupe=false;montre(s,true);enregistre(s[0],ami?'proche':'soi');
 }
 $('prier').addEventListener('submit',e=>{e.preventDefault();ami=false;tirage()});
 $('proche').addEventListener('click',()=>{ami=true;tirage()});

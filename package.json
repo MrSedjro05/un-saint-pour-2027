@@ -1,0 +1,8 @@
+{
+  "name": "un-saint-pour-2027",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@netlify/database": "^2.0.6"
+  }
+}
